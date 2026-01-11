@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocabMaster - AI 智能词汇伴侣</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            margin-top: 4vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .search-box {
+            background: var(--surface);
+            padding: 1rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            padding-right: 48px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 8px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .search-btn:hover { background: var(--primary-hover); }
+        .search-btn:disabled { background: #cbd5e1; cursor: wait; }
+
+        /* 结果卡片 */
+        .result-card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            box-shadow: var(--shadow);
+            display: none; /* 初始隐藏 */
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .word-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-sub);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: color 0.2s;
+        }
+
+        .icon-btn:hover { color: var(--primary); background: #f1f5f9; }
+
+        .section-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-sub);
+            font-weight: 600;
+            margin: 1rem 0 0.5rem 0;
+        }
+
+        .content-text {
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .example-text {
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+        }
+
+        /* 错误提示 */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ef4444;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>VocabMaster</h1>
+        <p style="color: var(--text-sub); font-size: 0.9rem;">输入中文词汇，获取地道英文解析</p>
+    </header>
+
+    <div class="search-box">
+        <div class="input-wrapper">
+            <input type="text" id="input" placeholder="例如：内卷、躺平..." autocomplete="off">
+            <button class="search-btn" id="btn" onclick="handleSearch()">
+                <i class="ri-arrow-right-line"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="result-card" id="result">
+        <div class="card-header">
+            <div>
+                <div class="section-label" style="margin-top:0;">English Translation</div>
+                <div class="word-title" id="res-trans">--</div>
+            </div>
+            <div class="action-btns">
+                <button class="icon-btn" onclick="playAudio()" title="朗读">
+                    <i class="ri-volume-up-line" style="font-size: 1.2rem;"></i>
+                </button>
+                <button class="icon-btn" onclick="copyResult()" title="复制">
+                    <i class="ri-file-copy-line" style="font-size: 1.2rem;"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="section-label">Context & Nuance</div>
+        <div class="content-text" id="res-explain">--</div>
+
+        <div class="section-label">Example</div>
+        <div class="content-text example-text" id="res-example">--</div>
+    </div>
+
+    <div class="toast" id="toast">发生错误</div>
+</div>
+
+<script>
+    let currentData = {};
+
+    // 监听回车
+    document.getElementById('input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleSearch();
+    });
+
+    async function handleSearch() {
+        const input = document.getElementById('input');
+        const btn = document.getElementById('btn');
+        const resultCard = document.getElementById('result');
+        const text = input.value.trim();
+
+        if (!text) return;
+
+        // UI Loading 状态
+        btn.disabled = true;
+        btn.innerHTML = '<i class="ri-loader-4-line" style="animation: spin 1s linear infinite;"></i>';
+        resultCard.style.display = 'none';
+
+        try {
+            // 调用我们自己的后端 API (不再直接调 DeepSeek)
+            const response = await fetch('/api/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.error || '请求失败');
+
+            // 渲染数据
+            currentData = data.choices[0].message.content; // 此时是字符串
+            const parsed = JSON.parse(currentData);
+            currentData = parsed; // 更新为对象以便朗读使用
+
+            document.getElementById('res-trans').innerText = parsed.translation;
+            document.getElementById('res-explain').innerText = parsed.explanation;
+            document.getElementById('res-example').innerText = `"${parsed.example}"`;
+
+            resultCard.style.display = 'block';
+
+        } catch (err) {
+            showToast(err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="ri-arrow-right-line"></i>';
+        }
+    }
+
+    // 朗读功能 (使用浏览器原生语音合成)
+    function playAudio() {
+        if (!currentData.example) return;
+        const u = new SpeechSynthesisUtterance(currentData.example);
+        u.lang = 'en-US';
+        speechSynthesis.speak(u);
+    }
+
+    // 复制功能
+    function copyResult() {
+        if (!currentData.translation) return;
+        const textToCopy = `词汇: ${document.getElementById('input').value}\n翻译: ${currentData.translation}\n解释: ${currentData.explanation}\n例句: ${currentData.example}`;
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            showToast("已复制到剪贴板", "#10b981"); // 绿色提示
+        });
+    }
+
+    function showToast(msg, color = "#ef4444") {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.style.background = color;
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 3000);
+    }
+</script>
+<style>
+@keyframes spin { 100% { transform: rotate(360deg); } }
+</style>
+</body>
+</html>

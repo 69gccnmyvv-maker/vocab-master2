@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepSeek AI 词汇伴侣 Pro</title>
+    <style>
+        :root {
+            /* 现代配色方案 */
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-gradient: linear-gradient(120deg, #fdfbfb 0%, #ebedee 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #2d3748;
+            --text-sub: #718096;
+            --shadow-soft: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            --radius: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-image: var(--bg-gradient);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-main);
+        }
+
+        .app-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 3rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-soft);
+            width: 100%;
+            max-width: 520px;
+            transition: transform 0.3s ease;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin: 0;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 1.1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            outline: none;
+            background: #f8fafc;
+        }
+
+        input[type="text"]:focus {
+            border-color: #667eea;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(118, 75, 162, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* 结果区域动画与样式 */
+        .result-card {
+            margin-top: 2rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            display: none;
+        }
+
+        .result-card.show {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+
+        .result-section {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #667eea;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #a0aec0;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .content {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            color: #2d3748;
+        }
+
+        .content.example {
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            color: #553c9a;
+        }
+
+        /* 加载动画 */
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .dots {
+            display: inline-block;
+        }
+        
+        .dots span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: bounce 0.6s infinite alternate;
+        }
+        
+        .dots span:nth-child(2) { animation-delay: 0.2s; }
+        .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            to { transform: translateY(-8px); opacity: 0.5; }
+        }
+
+        /* 错误提示 */
+        .error-msg {
+            background: #fff5f5;
+            color: #c53030;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            border: 1px solid #feb2b2;
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>AI Vocab Master</h1>
+        <div class="subtitle">深度解析 · 中英互译 · 语境例句</div>
+    </header>
+
+    <div class="input-wrapper">
+        <input type="text" id="wordInput" placeholder="输入你想查询的词汇..." autocomplete="off">
+    </div>
+
+    <button onclick="startAnalyze()" id="submitBtn">立即解读</button>
+
+    <div class="loading-spinner" id="loading">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <p style="color:#718096; font-size: 0.9rem; margin-top: 5px;">AI 正在深度思考...</p>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="result-card" id="resultArea">
+        <div class="result-section">
+            <span class="label">English Translation</span>
+            <div class="content" id="resTrans"></div>
+        </div>
+        
+        <div class="result-section">
+            <span class="label">Nuance & Context</span>
+            <div class="content" id="resExplain" style="font-size: 1rem;"></div>
+        </div>
+        
+        <div class="result-section" style="border-left-color: #764ba2;">
+            <span class="label">Example Sentence</span>
+            <div class="content example" id="resExample"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ================= 配置区域 =================
+    // 🔴 在这里填入你的 Key，然后保存文件
+    const API_KEY = "sk-8d3bf7fca10d49bebdcf175e81d96d2b"; 
+    // ===========================================
+
+    const API_URL = "https://api.deepseek.com/chat/completions";
+
+    // 监听回车键
+    document.getElementById('wordInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') startAnalyze();
+    });
+
+    async function startAnalyze() {
+        const inputWord = document.getElementById('wordInput').value.trim();
+        const resultArea = document.getElementById('resultArea');
+        const loading = document.getElementById('loading');
+        const btn = document.getElementById('submitBtn');
+        const errorMsg = document.getElementById('errorMsg');
+
+        // 基础校验
+        errorMsg.style.display = 'none';
+        
+        if (API_KEY.includes("sk-xxxxxxxx")) {
+            showError("请先在代码中填入正确的 API Key！");
+            return;
+        }
+        
+        if (!inputWord) {
+            showError("请输入内容后再点击按钮");
+            return;
+        }
+
+        // 切换 UI 状态
+        loading.style.display = 'block';
+        resultArea.classList.remove('show');
+        btn.disabled = true;
+        btn.innerText = "分析中...";
+
+        // 提示词工程 (Prompt Engineering)
+        const systemPrompt = `You are a sophisticated bilingual lexicographer. 
+        Output strictly in JSON format with these keys:
+        - "translation": The most accurate English translation.
+        - "explanation": A concise explanation of the nuance, tone, or cultural context in English.
+        - "example": A natural, high-quality English sentence using the word.`;
+
+        const userPrompt = `Analyze this Chinese term: "${inputWord}"`;
+
+        try {
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: "deepseek-chat",
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: userPrompt }
+                    ],
+                    temperature: 1.0,
+                    response_format: { type: 'json_object' }
+                })
+            });
+
+            const data = await response.json();
+
+            // 专门处理 402 余额不足错误
+            if (response.status === 402 || (data.error && data.error.code === '402')) {
+                throw new Error("API 余额不足 (Error 402)。请前往 DeepSeek 官网充值 5-10 元即可恢复使用。");
+            }
+            
+            // 处理其他 API 错误
+            if (!response.ok) {
+                throw new Error(data.error ? data.error.message : `HTTP Error ${response.status}`);
+            }
+
+            // 解析结果
+            const content = JSON.parse(data.choices[0].message.content);
+
+            // 渲染数据
+            document.getElementById('resTrans').innerText = content.translation;
+            document.getElementById('resExplain').innerText = content.explanation;
+            document.getElementById('resExample').innerText = `"${content.example}"`;
+            
+            // 显示结果动画
+            loading.style.display = 'none';
+            resultArea.classList.add('show');
+
+        } catch (error) {
+            loading.style.display = 'none';
+            showError("出错啦：\n" + error.message);
+            console.error(error);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "立即解读";
+        }
+    }
+
+    function showError(msg) {
+        const el = document.getElementById('errorMsg');
+        el.innerText = msg;
+        el.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
